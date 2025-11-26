@@ -33,16 +33,17 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddDefaultTokenProviders();
 
 // ==========================================
-// 🤖 2. Configuração do Cliente HTTP para IA (Ollama)
+// 🤖 2. Configuração do Cliente HTTP para IA (OpenAI / ChatGPT)
 // ==========================================
-builder.Services.AddHttpClient("Ollama", client =>
+builder.Services.AddHttpClient("OpenAI", client =>
 {
-    // O endereço padrão do Ollama
-    client.BaseAddress = new Uri("http://localhost:11434"); 
+    // BaseAddress do OpenAI (usado para chamadas à API)
+    client.BaseAddress = new Uri("https://api.openai.com/");
+    // Nota: a chave de API será adicionada por requisição no serviço por segurança
 });
 
-// 3. Registrar o novo serviço de Chat
-builder.Services.AddScoped<OllamaChatService>();
+// 3. Registrar o serviço de Chat baseado no OpenAI (gpt-3.5-turbo)
+builder.Services.AddScoped<ChatGptService>();
 // ==========================================
 
 
@@ -94,5 +95,15 @@ app.MapRazorComponents<App>()
 
 // Endpoints adicionais do Identity (login, logout, registro, etc)
 app.MapAdditionalIdentityEndpoints();
+
+// Endpoint temporário de teste para validar ChatGptService via HTTP
+app.MapGet("/api/test-chat", async (string prompt, identityAuthentication.Services.ChatGptService chat) =>
+{
+    if (string.IsNullOrWhiteSpace(prompt))
+        return Results.BadRequest(new { error = "prompt is required" });
+
+    var resp = await chat.GerarRespostaSimplesAsync(prompt);
+    return Results.Ok(new { response = resp });
+});
 
 app.Run();
